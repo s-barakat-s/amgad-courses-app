@@ -2,8 +2,8 @@
 
 المبدأ: كل مرحلة لها علامة إتمام واضحة. أي تحديث يُقاس على هذه الخطة — نعرف دائمًا وصلنا لفين وناقص إيه.
 
-## الحالة الآن (محدَّث 2026-12-07 ~03:10)
-- **الريبو:** `s-barakat-s/amgad-courses-app` (خاص) — عليه ٦ commits، والـHEAD الآن `e65b930` (رسالة: «docs: sync PLAN.md status (Phases 0-2 code complete, verified on VM)»).
+## الحالة الآن (محدَّث 2026-12-07 ~03:20)
+- **الريبو:** `s-barakat-s/amgad-courses-app` (خاص) — عليه ٧ commits، والـHEAD الآن `fd2a2b8` (رسالة: «App identity per Barakat 2026-12-07: display name «أمجد سمير», Sheikh's site icon as launcher icon (Android+iOS); QUESTIONS.md answers Q1/Q3/Q4»).
 - **Phase 0 — مكتمل:** الهيكل + بيانات رمضان ١٤٤٨ + التخزين المحلي + ثيم RTL + مجلدا `android/` و`ios/` مولَّدان (`flutter create` على الجهاز الافتراضي) — المشروع جاهز لـ clone ثم `flutter pub get` ثم `flutter run`.
 - **Phase 1 — مكتمل (كود):** المكتبة + صفحة الدورة (حلقة تقدم، مراحل، حالات مقفول/مفتوح/مكتمل بالتواريخ الهجرية، تثبيت الدورة، «درس اليوم»، تعليم الدرس كمكتمل مع حفظ محلي).
 - **Phase 2 — مكتمل (كود):** مشغل يوتيوب الرسمي click-to-play داخل WebView + استئناف من نفس الثانية + عارض PDF للتلخيص/التشجير + زر تيليجرام + قسم صوتيات (روابطه «قريبًا»).
