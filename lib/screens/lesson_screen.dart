@@ -6,6 +6,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../models/models.dart';
 import '../state/app_store.dart';
+import '../utils/notes_pdf.dart';
 import '../utils/time_format.dart';
 import 'pdf_screen.dart';
 
@@ -42,6 +43,7 @@ class LessonScreen extends StatefulWidget {
 class _LessonScreenState extends State<LessonScreen> {
   WebViewController? _controller;
   bool _started = false;
+  bool _exporting = false;
   int _currentSecond = 0;
   int _lastSavedSecond = -1;
   final TextEditingController _noteController = TextEditingController();
@@ -109,6 +111,28 @@ class _LessonScreenState extends State<LessonScreen> {
       text: text,
     );
     _noteController.clear();
+  }
+
+  Future<void> _exportNotes() async {
+    final notes = store.notesForLesson(lesson.id);
+    if (notes.isEmpty || _exporting) return;
+    setState(() => _exporting = true);
+    try {
+      await exportLessonNotesPdf(
+        courseTitle: widget.course.title,
+        lessonTitle: lesson.displayTitle,
+        lessonId: lesson.id,
+        notes: notes,
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذّر إنشاء ملف PDF — حاول مجددًا')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
   }
 
   Future<void> _openTelegram() async {
@@ -233,8 +257,19 @@ class _LessonScreenState extends State<LessonScreen> {
                   'ستُضاف عند توفرها من الموقع.',
                 ),
                 const Divider(height: 32),
-                Text('ملاحظاتي على الدرس',
-                    style: theme.textTheme.titleMedium),
+                Row(
+                  children: [
+                    Text('ملاحظاتي على الدرس',
+                        style: theme.textTheme.titleMedium),
+                    const Spacer(),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.picture_as_pdf_outlined),
+                      label: Text(_exporting ? 'جارٍ الإنشاء…' : 'تصدير PDF'),
+                      onPressed:
+                          notes.isEmpty || _exporting ? null : _exportNotes,
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 8),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,

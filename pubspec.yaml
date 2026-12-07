@@ -15,6 +15,8 @@ dependencies:
   url_launcher: ^6.3.2
   shared_preferences: ^2.5.6
   hijri: ^3.0.1
+  pdf: ^3.13.1
+  printing: ^5.15.1
 
 dev_dependencies:
   flutter_test:
@@ -23,3 +25,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    # Bundled for the Arabic notes PDF (Noto Naskh Arabic, OFL).
+    - assets/fonts/NotoNaskhArabic-Regular.ttf
+    - assets/fonts/NotoNaskhArabic-Bold.ttf
+    # Latin fallback for punctuation the Naskh font lacks (/, —, …).
+    # DejaVu Sans, free license; only used for missing glyphs.
+    - assets/fonts/DejaVuSans.ttf
