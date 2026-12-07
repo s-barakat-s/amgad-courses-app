@@ -24,7 +24,7 @@ class AmgadCoursesApp extends StatelessWidget {
   Widget build(BuildContext context) {
     const seed = Color(0xFF0D3B66); // the site's deep blue
     return MaterialApp(
-      title: 'دورات أمجد سمير',
+      title: 'أمجد سمير',
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],

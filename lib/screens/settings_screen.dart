@@ -34,7 +34,7 @@ class SettingsScreen extends StatelessWidget {
             subtitle: const Text('مكتبة دورات الشيخ أمجد سمير مع طبقة مذاكرة'),
             onTap: () => showAboutDialog(
               context: context,
-              applicationName: 'دورات أمجد سمير',
+              applicationName: 'أمجد سمير',
               applicationVersion: '1.0.0',
               children: const [
                 Text(
