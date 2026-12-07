@@ -3,11 +3,9 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../state/app_store.dart';
 import '../utils/time_format.dart';
+import 'lesson_screen.dart';
 
-/// One lesson row (Phase 1): shows completed / available / locked state
-/// and lets the student mark a lesson completed — the toggle persists
-/// on-device. The lesson page / player arrives in Phase 2, so tapping
-/// an unlocked lesson shows a note for now.
+/// One lesson row: shows completed / available / locked state.
 class LessonTile extends StatelessWidget {
   final AppStore store;
   final Course course;
@@ -70,24 +68,7 @@ class LessonTile extends StatelessWidget {
       ),
       subtitle: Text(subtitle),
       trailing: unlocked
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  tooltip: progress.completed
-                      ? 'إلغاء الإكمال'
-                      : 'تعليم كمكتمل',
-                  icon: Icon(
-                    progress.completed
-                        ? Icons.check_circle
-                        : Icons.check_circle_outline,
-                  ),
-                  onPressed: () =>
-                      store.setCompleted(lesson.id, !progress.completed),
-                ),
-                const Icon(Icons.play_circle_outline),
-              ],
-            )
+          ? const Icon(Icons.play_circle_outline)
           : const Icon(Icons.lock_clock_outlined),
       onTap: () {
         if (!unlocked) {
@@ -98,9 +79,13 @@ class LessonTile extends StatelessWidget {
           );
           return;
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('صفحة الدرس والمشغل في المرحلة 2'),
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => LessonScreen(
+              store: store,
+              course: course,
+              lesson: lesson,
+            ),
           ),
         );
       },

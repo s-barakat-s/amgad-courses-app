@@ -3,12 +3,10 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../state/app_store.dart';
 import 'course_screen.dart';
+import 'lesson_screen.dart';
 
-/// Home (Phase 1): pinned course with progress + next lesson,
-/// «درس اليوم», and the course library.
-///
-/// The player / lesson page arrives in Phase 2, so the "next lesson"
-/// actions show a note instead of navigating for now.
+/// Home: pinned course with progress + next lesson, «درس اليوم»,
+/// and the course library.
 class HomeScreen extends StatelessWidget {
   final AppStore store;
 
@@ -104,9 +102,13 @@ class _PinnedCourseCard extends StatelessWidget {
               FilledButton.icon(
                 icon: const Icon(Icons.play_arrow),
                 label: Text('الدرس التالي: ${next.displayTitle}'),
-                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('صفحة الدرس والمشغل في المرحلة 2'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => LessonScreen(
+                      store: store,
+                      course: course,
+                      lesson: next,
+                    ),
                   ),
                 ),
               ),
@@ -152,9 +154,13 @@ class _LessonOfDayCard extends StatelessWidget {
               : lesson.displayTitle,
         ),
         trailing: const Icon(Icons.play_circle_fill),
-        onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('صفحة الدرس والمشغل في المرحلة 2'),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => LessonScreen(
+              store: store,
+              course: course,
+              lesson: lesson,
+            ),
           ),
         ),
       ),
