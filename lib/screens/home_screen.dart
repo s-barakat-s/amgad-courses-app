@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 import '../state/app_store.dart';
+import 'certificate_screen.dart';
 import 'course_screen.dart';
 import 'lesson_screen.dart';
+import 'search_screen.dart';
 
 /// Home: pinned course with progress + next lesson, «درس اليوم»,
 /// and the course library.
@@ -18,7 +20,20 @@ class HomeScreen extends StatelessWidget {
     final lessonOfDay = store.lessonOfTheDay;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('دورات الشيخ أمجد سمير')),
+      appBar: AppBar(
+        title: const Text('دورات الشيخ أمجد سمير'),
+        actions: [
+          IconButton(
+            tooltip: 'بحث',
+            icon: const Icon(Icons.search),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SearchScreen(store: store),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -117,6 +132,21 @@ class _PinnedCourseCard extends StatelessWidget {
                 padding: EdgeInsets.only(top: 12),
                 child: Text('أتممت جميع الدروس المتاحة — أحسنت!'),
               ),
+            if (store.certificateStatus(course).unlocked) ...[
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                icon: const Icon(Icons.workspace_premium_outlined),
+                label: const Text('عرض شهادة الإتمام'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => CertificateScreen(
+                      store: store,
+                      course: course,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

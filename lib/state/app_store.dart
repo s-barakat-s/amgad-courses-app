@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/course_repository.dart';
 import '../models/models.dart';
+import '../services/certificate.dart' as cert;
 import '../services/daily_lesson.dart';
 
 /// App-wide state: bundled courses + on-device user data.
@@ -19,6 +20,13 @@ class AppStore extends ChangeNotifier {
   static const _lessonReminderEnabledKey = 'daily_lesson_reminder_v1';
   static const _lessonReminderTimeKey = 'daily_lesson_reminder_time_v1';
   static const _dhikrReminderEnabledKey = 'daily_dhikr_reminder_v1';
+  static const _certificateNameKey = 'certificate_name_v1';
+  static const _darkModeKey = 'dark_mode_v1';
+  static const _textScaleKey = 'text_scale_v1';
+
+  /// Font-size choices offered in Settings (Phase 5).
+  static const List<double> textScaleOptions = [0.85, 1.0, 1.15, 1.3];
+  static const double defaultTextScale = 1.0;
 
   /// Default time of the «درس اليوم» reminder (09:00) — see QUESTIONS.md Q4.
   static const int defaultLessonReminderMinutes = 9 * 60;
@@ -35,6 +43,15 @@ class AppStore extends ChangeNotifier {
   bool dailyLessonReminderEnabled = true;
   int dailyLessonReminderMinutes = defaultLessonReminderMinutes;
   bool dailyDhikrReminderEnabled = false;
+
+  /// Certificate name, typed by hand (Phase 5, QUESTIONS.md Q6):
+  /// no accounts in V1, so the name on the certificate is manual.
+  String certificateName = '';
+
+  /// Appearance (Phase 5): dark mode off by default (the app's
+  /// long-standing look is the light theme), font size 1.0.
+  bool darkMode = false;
+  double textScale = defaultTextScale;
 
   /// The daily-lesson provider seam (see DailyLessonProvider): today the
   /// local deterministic pick; the admin backend plugs in here later.
@@ -84,6 +101,9 @@ class AppStore extends ChangeNotifier {
         prefs.getInt(_lessonReminderTimeKey) ?? defaultLessonReminderMinutes;
     dailyDhikrReminderEnabled =
         prefs.getBool(_dhikrReminderEnabledKey) ?? false;
+    certificateName = prefs.getString(_certificateNameKey) ?? '';
+    darkMode = prefs.getBool(_darkModeKey) ?? false;
+    textScale = prefs.getDouble(_textScaleKey) ?? defaultTextScale;
     _loaded = true;
     notifyListeners();
   }
@@ -175,6 +195,46 @@ class AppStore extends ChangeNotifier {
         .toList();
   }
 
+  // ----- Certificate (Phase 5) --------------------------------------------
+
+  /// Certificate status of [course] on [day] (today by default):
+  /// unlocked when ALL available lessons are complete — it does not wait
+  /// for the course's final lesson number (QUESTIONS.md Q6).
+  cert.CertificateStatus certificateStatus(Course course, [DateTime? day]) {
+    final available = availableLessonsOn(course, day ?? DateTime.now());
+    return cert.certificateStatus(
+      availableLessons: available,
+      completedLessonIds: {
+        for (final lesson in available)
+          if (progressOf(lesson.id).completed) lesson.id,
+      },
+    );
+  }
+
+  /// The name printed on the certificate (typed by hand — no accounts).
+  Future<void> setCertificateName(String name) async {
+    certificateName = name.trim();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_certificateNameKey, certificateName);
+    notifyListeners();
+  }
+
+  // ----- Appearance (Phase 5) ----------------------------------------------
+
+  Future<void> setDarkMode(bool enabled) async {
+    darkMode = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_darkModeKey, enabled);
+    notifyListeners();
+  }
+
+  Future<void> setTextScale(double scale) async {
+    textScale = scale;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_textScaleKey, scale);
+    notifyListeners();
+  }
+
   // ----- Daily reminder settings (Phase 4) -------------------------------
 
   Future<void> setDailyLessonReminder({
@@ -257,10 +317,12 @@ class AppStore extends ChangeNotifier {
     notes.clear();
     progress.clear();
     pinnedCourseId = featuredCourse?.id;
+    certificateName = '';
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_notesKey);
     await prefs.remove(_progressKey);
     await prefs.remove(_pinnedKey);
+    await prefs.remove(_certificateNameKey);
     notifyListeners();
   }
 

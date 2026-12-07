@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 import '../state/app_store.dart';
+import 'certificate_screen.dart';
 import 'lesson_tile.dart';
 
 /// Course page: progress header, pin action, and the phases with their
@@ -75,6 +76,7 @@ class CourseScreen extends StatelessWidget {
           const SizedBox(height: 12),
           Text(course.description, style: theme.textTheme.bodyMedium),
           const SizedBox(height: 8),
+          _CertificateCard(store: store, course: course),
           if (course.comingSoon)
             const Card(
               child: Padding(
@@ -106,6 +108,46 @@ class CourseScreen extends StatelessWidget {
               ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Certificate entry (Phase 5): shows the unlock state and opens the
+/// certificate screen — locked or unlocked.
+class _CertificateCard extends StatelessWidget {
+  final AppStore store;
+  final Course course;
+
+  const _CertificateCard({required this.store, required this.course});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final status = store.certificateStatus(course);
+
+    return Card(
+      child: ListTile(
+        leading: Icon(
+          status.unlocked
+              ? Icons.workspace_premium_outlined
+              : Icons.lock_outline,
+          color: theme.colorScheme.primary,
+        ),
+        title: const Text('شهادة الدورة'),
+        subtitle: Text(
+          status.unlocked
+              ? 'أتممت جميع الدروس المتاحة — شهادتك جاهزة'
+              : status.total == 0
+                  ? 'تُفتح بعد إتمام الدروس المتاحة'
+                  : 'أنجزت ${status.done} من ${status.total} درسًا متاحًا',
+        ),
+        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => CertificateScreen(store: store, course: course),
+          ),
+        ),
       ),
     );
   }

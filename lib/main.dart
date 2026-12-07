@@ -35,22 +35,51 @@ class AmgadCoursesApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const seed = Color(0xFF0D3B66); // the site's deep blue
-    return MaterialApp(
-      title: 'أمجد سمير',
-      debugShowCheckedModeBanner: false,
-      locale: const Locale('ar'),
-      supportedLocales: const [Locale('ar'), Locale('en')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: seed),
-        useMaterial3: true,
-      ),
-      navigatorKey: _navigatorKey,
-      home: RootShell(store: store),
+    // Rebuilds when the store notifies (dark mode / font size changes).
+    return AnimatedBuilder(
+      animation: store,
+      builder: (context, _) {
+        return MaterialApp(
+          title: 'أمجد سمير',
+          debugShowCheckedModeBanner: false,
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          // Light theme (the app's long-standing look) + dark theme
+          // (Phase 5), same deep-blue seed.
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(seedColor: seed),
+            useMaterial3: true,
+          ),
+          darkTheme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: seed,
+              brightness: Brightness.dark,
+            ),
+            useMaterial3: true,
+          ),
+          themeMode: store.darkMode ? ThemeMode.dark : ThemeMode.light,
+          // Font-size setting (Phase 5): scales the system text size.
+          builder: (context, child) {
+            final media = MediaQuery.of(context);
+            final systemScale = media.textScaler.scale(1.0);
+            return MediaQuery(
+              data: media.copyWith(
+                textScaler: TextScaler.linear(
+                  systemScale * store.textScale,
+                ),
+              ),
+              child: child!,
+            );
+          },
+          navigatorKey: _navigatorKey,
+          home: RootShell(store: store),
+        );
+      },
     );
   }
 }

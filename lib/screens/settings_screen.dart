@@ -4,11 +4,19 @@ import '../services/notification_service.dart';
 import '../state/app_store.dart';
 import '../utils/time_format.dart';
 
-/// Settings: daily reminders (Phase 4), local-data note, app info, reset.
+/// Settings: appearance (Phase 5), daily reminders (Phase 4),
+/// local-data note, app info, reset.
 class SettingsScreen extends StatelessWidget {
   final AppStore store;
 
   const SettingsScreen({super.key, required this.store});
+
+  static final _fontSizeLabels = {
+    0.85: 'صغير',
+    1.0: 'عادي',
+    1.15: 'كبير',
+    1.3: 'أكبر',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -16,6 +24,29 @@ class SettingsScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('الإعدادات')),
       body: ListView(
         children: [
+          SwitchListTile(
+            secondary: const Icon(Icons.dark_mode_outlined),
+            title: const Text('الوضع الليلي'),
+            subtitle: const Text('مظهر داكن مريح للقراءة ليلًا'),
+            value: store.darkMode,
+            onChanged: (value) => store.setDarkMode(value),
+          ),
+          ListTile(
+            leading: const Icon(Icons.text_fields_outlined),
+            title: const Text('حجم الخط'),
+            subtitle: Wrap(
+              spacing: 8,
+              children: [
+                for (final scale in AppStore.textScaleOptions)
+                  ChoiceChip(
+                    label: Text(_fontSizeLabels[scale]!),
+                    selected: store.textScale == scale,
+                    onSelected: (_) => store.setTextScale(scale),
+                  ),
+              ],
+            ),
+          ),
+          const Divider(),
           SwitchListTile(
             secondary: const Icon(Icons.notifications_outlined),
             title: const Text('تذكير درس اليوم'),
