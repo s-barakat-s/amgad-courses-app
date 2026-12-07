@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'screens/home_screen.dart';
+import 'screens/settings_screen.dart';
 import 'state/app_store.dart';
 
 Future<void> main() async {
@@ -10,10 +12,8 @@ Future<void> main() async {
   runApp(AmgadCoursesApp(store: store));
 }
 
-/// Root app (Phase 0): Arabic-first, RTL, Material 3, calm dark-blue
-/// identity echoing amgadsamir.com. Phase 0 shows the bundled course
-/// catalogue as a plain list; the library / course / lesson screens
-/// arrive in Phases 1–2.
+/// Root app (Phase 1): Arabic-first, RTL, Material 3, calm dark-blue
+/// identity echoing amgadsamir.com.
 class AmgadCoursesApp extends StatelessWidget {
   final AppStore store;
 
@@ -36,45 +36,56 @@ class AmgadCoursesApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: seed),
         useMaterial3: true,
       ),
-      home: _CourseListHome(store: store),
+      home: RootShell(store: store),
     );
   }
 }
 
-class _CourseListHome extends StatelessWidget {
+/// Bottom-navigation shell (Phase 1): الرئيسية / الإعدادات.
+/// «ملاحظاتي» joins in Phase 3 with the study layer.
+class RootShell extends StatefulWidget {
   final AppStore store;
 
-  const _CourseListHome({required this.store});
+  const RootShell({super.key, required this.store});
+
+  @override
+  State<RootShell> createState() => _RootShellState();
+}
+
+class _RootShellState extends State<RootShell> {
+  int _index = 0;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('دورات الشيخ أمجد سمير')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          for (final course in store.courses)
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.menu_book_outlined),
-                title: Text(course.title),
-                subtitle: Text(
-                  course.comingSoon
-                      ? 'قريبًا'
-                      : '${course.allLessons.length} درسًا',
-                ),
-                trailing: course.comingSoon
-                    ? const Chip(label: Text('قريبًا'))
-                    : const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('صفحة الدورة تأتي في المرحلة 1'),
-                  ),
-                ),
+    return AnimatedBuilder(
+      animation: widget.store,
+      builder: (context, _) {
+        return Scaffold(
+          body: IndexedStack(
+            index: _index,
+            children: [
+              HomeScreen(store: widget.store),
+              SettingsScreen(store: widget.store),
+            ],
+          ),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _index,
+            onDestinationSelected: (i) => setState(() => _index = i),
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home),
+                label: 'الرئيسية',
               ),
-            ),
-        ],
-      ),
+              NavigationDestination(
+                icon: Icon(Icons.settings_outlined),
+                selectedIcon: Icon(Icons.settings),
+                label: 'الإعدادات',
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
