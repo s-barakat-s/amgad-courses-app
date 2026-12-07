@@ -11,3 +11,15 @@ String formatPosition(int totalSeconds) {
   }
   return '$m:$ss';
 }
+
+/// Formats minutes-since-midnight as a 12-hour Arabic clock time,
+/// e.g. `9:00 ص` / `9:00 م`.
+String formatClockTime(int minutesSinceMidnight) {
+  final total = minutesSinceMidnight % (24 * 60);
+  final hour24 = total ~/ 60;
+  final minute = total % 60;
+  final period = hour24 < 12 ? 'ص' : 'م';
+  var hour12 = hour24 % 12;
+  if (hour12 == 0) hour12 = 12;
+  return '$hour12:${minute.toString().padLeft(2, '0')} $period';
+}

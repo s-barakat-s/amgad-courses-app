@@ -17,6 +17,10 @@ dependencies:
   hijri: ^3.0.1
   pdf: ^3.13.1
   printing: ^5.15.1
+  # Phase 4: local daily reminders (lesson of the day + dhikr).
+  flutter_local_notifications: ^23.0.4
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
 
 dev_dependencies:
   flutter_test:

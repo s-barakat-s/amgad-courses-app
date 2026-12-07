@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../services/notification_service.dart';
 import '../state/app_store.dart';
+import '../utils/time_format.dart';
 
-/// Settings placeholder: app info, notification note, and local data reset.
+/// Settings: daily reminders (Phase 4), local-data note, app info, reset.
 class SettingsScreen extends StatelessWidget {
   final AppStore store;
 
@@ -14,12 +16,83 @@ class SettingsScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('الإعدادات')),
       body: ListView(
         children: [
-          const ListTile(
-            leading: Icon(Icons.notifications_outlined),
-            title: Text('تنبيه الدرس الجديد ودرس اليوم'),
-            subtitle: Text('قريبًا'),
-            trailing: Switch(value: false, onChanged: null),
+          SwitchListTile(
+            secondary: const Icon(Icons.notifications_outlined),
+            title: const Text('تذكير درس اليوم'),
+            subtitle: Text(
+              'إشعار يومي في '
+              '${formatClockTime(store.dailyLessonReminderMinutes)} '
+              'بدرس اليوم — الضغط عليه يفتح الدرس',
+            ),
+            value: store.dailyLessonReminderEnabled,
+            onChanged: (value) async {
+              await store.setDailyLessonReminder(enabled: value);
+              var granted = true;
+              if (value) {
+                granted = await notificationService.requestPermission();
+              }
+              await notificationService.scheduleDailyReminders(store);
+              if (!granted && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'لم يُمنح إذن الإشعارات — فعّله من إعدادات النظام '
+                      'ليصلك التذكير',
+                    ),
+                  ),
+                );
+              }
+            },
           ),
+          ListTile(
+            leading: const Icon(Icons.access_time_outlined),
+            title: const Text('وقت التذكير'),
+            subtitle: Text(
+              formatClockTime(store.dailyLessonReminderMinutes),
+            ),
+            enabled: store.dailyLessonReminderEnabled,
+            trailing: const Icon(Icons.edit_outlined),
+            onTap: store.dailyLessonReminderEnabled
+                ? () async {
+                    final picked = await showTimePicker(
+                      context: context,
+                      initialTime: TimeOfDay(
+                        hour: store.dailyLessonReminderMinutes ~/ 60,
+                        minute: store.dailyLessonReminderMinutes % 60,
+                      ),
+                    );
+                    if (picked == null) return;
+                    await store.setDailyLessonReminder(
+                      minutesSinceMidnight: picked.hour * 60 + picked.minute,
+                    );
+                    await notificationService.scheduleDailyReminders(store);
+                  }
+                : null,
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.self_improvement_outlined),
+            title: const Text('تذكير يومي بذكر'),
+            subtitle: const Text(
+              'كل يوم ٩ مساءً — ذكر قصير (اختياري، مغلق افتراضيًا)',
+            ),
+            value: store.dailyDhikrReminderEnabled,
+            onChanged: (value) async {
+              await store.setDailyDhikrReminder(value);
+              if (value) {
+                await notificationService.requestPermission();
+              }
+              await notificationService.scheduleDailyReminders(store);
+            },
+          ),
+          const ListTile(
+            leading: Icon(Icons.admin_panel_settings_outlined),
+            title: Text('محتوى درس اليوم'),
+            subtitle: Text(
+              'يُختار حاليًا تلقائيًا من الدروس المتاحة؛ وسيتحكم فيه '
+              'حساب الأدمن لاحقًا.',
+            ),
+          ),
+          const Divider(),
           const ListTile(
             leading: Icon(Icons.cloud_off_outlined),
             title: Text('بياناتك على جهازك فقط'),

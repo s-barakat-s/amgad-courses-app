@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/course_repository.dart';
 import '../models/models.dart';
+import '../services/daily_lesson.dart';
 
 /// App-wide state: bundled courses + on-device user data.
 ///
@@ -15,6 +16,12 @@ class AppStore extends ChangeNotifier {
   static const _notesKey = 'notes_v1';
   static const _progressKey = 'progress_v1';
   static const _pinnedKey = 'pinned_course_id';
+  static const _lessonReminderEnabledKey = 'daily_lesson_reminder_v1';
+  static const _lessonReminderTimeKey = 'daily_lesson_reminder_time_v1';
+  static const _dhikrReminderEnabledKey = 'daily_dhikr_reminder_v1';
+
+  /// Default time of the «درس اليوم» reminder (09:00) — see QUESTIONS.md Q4.
+  static const int defaultLessonReminderMinutes = 9 * 60;
 
   final CourseRepository _repository = CourseRepository();
 
@@ -22,6 +29,17 @@ class AppStore extends ChangeNotifier {
   final List<Note> notes = [];
   final Map<String, LessonProgress> progress = {};
   String? pinnedCourseId;
+
+  /// Daily reminders (Phase 4): lesson reminder ON at 09:00 by default,
+  /// dhikr reminder OFF by default.
+  bool dailyLessonReminderEnabled = true;
+  int dailyLessonReminderMinutes = defaultLessonReminderMinutes;
+  bool dailyDhikrReminderEnabled = false;
+
+  /// The daily-lesson provider seam (see DailyLessonProvider): today the
+  /// local deterministic pick; the admin backend plugs in here later.
+  final DailyLessonProvider dailyLessonProvider =
+      const LocalDailyLessonProvider();
 
   bool _loaded = false;
   bool get isLoaded => _loaded;
@@ -60,6 +78,12 @@ class AppStore extends ChangeNotifier {
     }
 
     pinnedCourseId = prefs.getString(_pinnedKey) ?? featuredCourse?.id;
+    dailyLessonReminderEnabled =
+        prefs.getBool(_lessonReminderEnabledKey) ?? true;
+    dailyLessonReminderMinutes =
+        prefs.getInt(_lessonReminderTimeKey) ?? defaultLessonReminderMinutes;
+    dailyDhikrReminderEnabled =
+        prefs.getBool(_dhikrReminderEnabledKey) ?? false;
     _loaded = true;
     notifyListeners();
   }
@@ -119,9 +143,62 @@ class AppStore extends ChangeNotifier {
   }
 
   /// «درس اليوم»: the next lesson of the pinned course.
-  Lesson? get lessonOfTheDay {
+  Lesson? get lessonOfTheDay => lessonForDay();
+
+  /// Deterministic «درس اليوم» for [day] (today by default): the same
+  /// lesson all day, changes the next day. Reads through the daily-lesson
+  /// provider seam — the admin backend will plug in here later.
+  Lesson? lessonForDay([DateTime? day]) {
     final course = pinnedCourse;
-    return course == null ? null : nextLesson(course);
+    if (course == null) return null;
+    final date = day ?? DateTime.now();
+    return dailyLessonProvider.lessonForDay(
+      course: course,
+      day: date,
+      availableLessons: availableLessonsOn(course, date),
+      isCompleted: (l) => progressOf(l.id).completed,
+    );
+  }
+
+  /// Lessons of [course] that are unlocked and announced on [day]
+  /// (Hijri unlock rules apply).
+  List<Lesson> availableLessonsOn(Course course, DateTime day) {
+    final h = HijriCalendar.fromDate(day);
+    final hijri = HijriDate(h.hYear, h.hMonth, h.hDay);
+    return course.allLessons
+        .where(
+          (l) =>
+              l.isUnlockedOn(hijri) &&
+              l.title != null &&
+              l.youtubeId != null,
+        )
+        .toList();
+  }
+
+  // ----- Daily reminder settings (Phase 4) -------------------------------
+
+  Future<void> setDailyLessonReminder({
+    bool? enabled,
+    int? minutesSinceMidnight,
+  }) async {
+    if (enabled != null) dailyLessonReminderEnabled = enabled;
+    if (minutesSinceMidnight != null) {
+      dailyLessonReminderMinutes = minutesSinceMidnight;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(
+      _lessonReminderEnabledKey,
+      dailyLessonReminderEnabled,
+    );
+    await prefs.setInt(_lessonReminderTimeKey, dailyLessonReminderMinutes);
+    notifyListeners();
+  }
+
+  Future<void> setDailyDhikrReminder(bool enabled) async {
+    dailyDhikrReminderEnabled = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_dhikrReminderEnabledKey, enabled);
+    notifyListeners();
   }
 
   Future<void> setCompleted(String lessonId, bool completed) async {

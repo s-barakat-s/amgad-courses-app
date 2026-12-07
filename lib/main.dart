@@ -2,14 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'screens/home_screen.dart';
+import 'screens/lesson_screen.dart';
 import 'screens/notes_screen.dart';
 import 'screens/settings_screen.dart';
+import 'services/notification_service.dart';
 import 'state/app_store.dart';
+
+/// Global navigator key: notification taps open the lesson from anywhere,
+/// including a cold start from a tapped notification.
+final _navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final store = AppStore();
   await store.load();
+  await notificationService.initialize();
+  if (store.dailyLessonReminderEnabled ||
+      store.dailyDhikrReminderEnabled) {
+    await notificationService.requestPermission();
+  }
+  await notificationService.scheduleDailyReminders(store);
   runApp(AmgadCoursesApp(store: store));
 }
 
@@ -37,6 +49,7 @@ class AmgadCoursesApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: seed),
         useMaterial3: true,
       ),
+      navigatorKey: _navigatorKey,
       home: RootShell(store: store),
     );
   }
@@ -54,6 +67,51 @@ class RootShell extends StatefulWidget {
 
 class _RootShellState extends State<RootShell> {
   int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    notificationService.addListener(_openPendingLesson);
+    // A tap that cold-started the app set the payload before this shell
+    // existed — open it now.
+    _openPendingLesson();
+  }
+
+  @override
+  void dispose() {
+    notificationService.removeListener(_openPendingLesson);
+    super.dispose();
+  }
+
+  /// Opens the lesson of a tapped «درس اليوم» notification, if any.
+  void _openPendingLesson() {
+    final payload = notificationService.pendingLessonPayload;
+    if (payload == null) return;
+    final parts = payload.split('|');
+    if (parts.length != 2) {
+      notificationService.consumePendingLesson();
+      return;
+    }
+    final course = widget.store.courseById(parts[0]);
+    final lesson = course?.lessonById(parts[1]);
+    if (course == null || lesson == null) {
+      notificationService.consumePendingLesson();
+      return;
+    }
+    notificationService.consumePendingLesson();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _navigatorKey.currentState?.push(
+        MaterialPageRoute<void>(
+          builder: (_) => LessonScreen(
+            store: widget.store,
+            course: course,
+            lesson: lesson,
+          ),
+        ),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
